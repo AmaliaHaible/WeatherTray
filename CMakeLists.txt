@@ -38,5 +38,6 @@ target_link_libraries(weatherlib curl)
 add_executable(main 
     ${PROJECT_SOURCE_DIR}/src/main.c
 )
+target_link_options(main PRIVATE -mwindows)
 # target_link_libraries(paint raylib winmm gdi32 WinTab32)
-target_link_libraries(main SDL3 SDL3_ttf weatherlib ws2_32 wldap32 winmm crypt32)
+target_link_libraries(main SDL3 SDL3_ttf SDL3_image weatherlib ws2_32 wldap32 winmm crypt32)
