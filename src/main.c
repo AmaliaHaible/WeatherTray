@@ -24,6 +24,9 @@
 
 #include "weather.h"
 
+static float LAT = 48.15;
+static float LON = 11.73;
+
 /* We will use this renderer to draw into this window every frame. */
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
@@ -50,7 +53,7 @@ void callback_quit(void *userdata, SDL_TrayEntry *invoker) {
 void callback_show(void *userdata, SDL_TrayEntry *invoker) {
     SDL_RestoreWindow(window);
     SDL_ShowWindow(window);
-    get_weather_data(currentweather, 48.15, 11.73);
+    get_weather_data(currentweather, LAT, LON);
 }
 
 /* This function runs once at startup. */
@@ -58,7 +61,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_SetAppMetadata("Weather", "1.0", "AmyWeather");
 
     currentweather = malloc(sizeof(weatherdata));
-    get_weather_data(currentweather, 48.15, 11.73);
+    get_weather_data(currentweather, LAT, LON);
     // print_data(currentweather);
 
     SDL_Surface* trayicon = IMG_Load("assets/partly-cloudy.png");
