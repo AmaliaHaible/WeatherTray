@@ -2,6 +2,7 @@ typedef struct {
     float temp;
     int precipitation_probability;
     int weather_code;
+    char *isotime;
 } weatherdatapoint;
 
 typedef struct {
@@ -11,6 +12,5 @@ typedef struct {
     weatherdatapoint in3hour;
 } weatherdata;
 
-
-int curl_example(weatherdata*, float, float);
+int get_weather_data(weatherdata * output, float lat, float lon);
 void print_data(weatherdata *output);

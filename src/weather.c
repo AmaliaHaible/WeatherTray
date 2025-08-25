@@ -42,7 +42,7 @@ void print_data(weatherdata *output) {
     printf("Hour3 T: %.2f R: %d%% W: %d\n", output->in3hour.temp, output->in3hour.precipitation_probability, output->in3hour.weather_code); 
 }
 
-int curl_example(weatherdata *output, float lat, float lon) {
+int get_weather_data(weatherdata *output, float lat, float lon) {
     CURL *curl = curl_easy_init();
     struct memory chunk = {0};
     if (curl) {
@@ -50,8 +50,8 @@ int curl_example(weatherdata *output, float lat, float lon) {
         // TODO: Not hardcode timezone
         sprintf(buffer,
                 "https://api.open-meteo.com/v1/"
-                "forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m,precipitation_probability,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&timezone=Europe%%"
-                "2FBerlin&timeformat=unixtime&forecast_hours=4",
+                "forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m,precipitation_probability,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&timezone=auto"
+                "&forecast_hours=4",
                 lat, lon);
         // printf("%s\n", buffer);
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0);
@@ -90,15 +90,19 @@ int curl_example(weatherdata *output, float lat, float lon) {
             output->current.temp = str_to_float_free(json_get(chunk.response, "hourly.temperature_2m.0"));
             output->current.precipitation_probability = str_to_int_free(json_get(chunk.response, "hourly.precipitation_probability.0"));
             output->current.weather_code = str_to_int_free(json_get(chunk.response, "hourly.weather_code.0"));
+            output->current.isotime = json_get(chunk.response, "hourly.time.0");
             output->in1hour.temp = str_to_float_free(json_get(chunk.response, "hourly.temperature_2m.1"));
             output->in1hour.precipitation_probability = str_to_int_free(json_get(chunk.response, "hourly.precipitation_probability.1"));
             output->in1hour.weather_code = str_to_int_free(json_get(chunk.response, "hourly.weather_code.1"));
+            output->in1hour.isotime = json_get(chunk.response, "hourly.time.1");
             output->in2hour.temp = str_to_float_free(json_get(chunk.response, "hourly.temperature_2m.2"));
             output->in2hour.precipitation_probability = str_to_int_free(json_get(chunk.response, "hourly.precipitation_probability.2"));
             output->in2hour.weather_code = str_to_int_free(json_get(chunk.response, "hourly.weather_code.2"));
+            output->in2hour.isotime = json_get(chunk.response, "hourly.time.2");
             output->in3hour.temp = str_to_float_free(json_get(chunk.response, "hourly.temperature_2m.3"));
             output->in3hour.precipitation_probability = str_to_int_free(json_get(chunk.response, "hourly.precipitation_probability.3"));
             output->in3hour.weather_code = str_to_int_free(json_get(chunk.response, "hourly.weather_code.3"));
+            output->in3hour.isotime = json_get(chunk.response, "hourly.time.3");
         } else {
             printf("FAILED CURL, %d\n", res);
         }

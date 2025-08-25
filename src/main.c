@@ -14,6 +14,7 @@
 #include "SDL3/SDL_surface.h"
 #include "SDL3/SDL_tray.h"
 #include "SDL3/SDL_video.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #define SDL_MAIN_USE_CALLBACKS 1 /* use the callbacks instead of main() */
@@ -27,7 +28,8 @@
 /* We will use this renderer to draw into this window every frame. */
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
-static TTF_Font *font = NULL;
+static TTF_Font *font16 = NULL;
+static TTF_Font *font24 = NULL;
 
 weatherdata *currentweather;
 
@@ -46,7 +48,7 @@ void callback_quit(void *userdata, SDL_TrayEntry *invoker) {
 
 void callback_show(void *userdata, SDL_TrayEntry *invoker) {
     SDL_ShowWindow(window);
-    curl_example(currentweather, 48.15, 11.73);
+    get_weather_data(currentweather, 48.15, 11.73);
 }
 
 /* This function runs once at startup. */
@@ -54,7 +56,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
     SDL_SetAppMetadata("Example Renderer Clear", "1.0", "com.example.renderer-clear");
 
     currentweather = malloc(sizeof(weatherdata));
-    curl_example(currentweather, 48.15, 11.73);
+    get_weather_data(currentweather, 48.15, 11.73);
     print_data(currentweather);
 
     tray = SDL_CreateTray(NULL, "Tray");
@@ -78,7 +80,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
         SDL_Log("Couldn't initialise SDL_ttf: %s\n", SDL_GetError());
         return SDL_APP_FAILURE;
     }
-    font = TTF_OpenFont("C:/Windows/fonts/arial.ttf", 16);
+    font16 = TTF_OpenFont("C:/Windows/fonts/arial.ttf", 16);
+    font24 = TTF_OpenFont("C:/Windows/fonts/arial.ttf", 24);
 
     return SDL_APP_CONTINUE; /* carry on with the program! */
 }
@@ -97,7 +100,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
     return SDL_APP_CONTINUE; /* carry on with the program! */
 }
 
-bool drawTextAt(char *text, SDL_Color color, int cell) {
+bool drawTextCenteredAt(TTF_Font* font, char *text, SDL_Color color, float x, float y) {
     // TODO: Allow different number of cells?
     SDL_Surface *text_surface = TTF_RenderText_Blended(font, text, strlen(text), color);
     if (text_surface) {
@@ -113,13 +116,11 @@ bool drawTextAt(char *text, SDL_Color color, int cell) {
         SDL_GetRenderOutputSize(renderer, &w, &h);
         // SDL_SetRenderScale(renderer, scale, scale);
         SDL_GetTextureSize(texture, &dst.w, &dst.h);
-        int cellw = w / 2, cellh = h / 2;
-        int basex = (cell % 2) * cellw;
-        int basey = (cell / 2) * cellh;
-        dst.x = basex + (cellw - dst.w) / 2;
-        dst.y = basey + cellh - dst.h * 2;
-        // dst.x = ((w / scale) - dst.w) / 4;
-        // dst.y = ((h / scale) - dst.h) / 2;
+        // int cellw = w / 2, cellh = h / 2;
+        // int basex = (cell % 2) * cellw;
+        // int basey = (cell / 2) * cellh;
+        dst.x = floorf(x - dst.w / 2);
+        dst.y = floorf(y) ;
 
         /* Draw the text */
         SDL_RenderTexture(renderer, texture, NULL, &dst);
@@ -134,19 +135,40 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
     /* clear the window to the draw color. */
     SDL_RenderClear(renderer);
-    int maxw, maxy;
-    SDL_GetRenderOutputSize(renderer, &maxw, &maxy);
-    int xoffset = 10;
+    int maxw, maxh;
+    SDL_GetRenderOutputSize(renderer, &maxw, &maxh);
+    int cellw = maxw/2, cellh = maxh / 2;
+
+    SDL_SetRenderDrawColorFloat(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE_FLOAT); /* new color, full alpha. */
+    int barriersize = 3;
+    SDL_FRect vbarrier = {cellw-barriersize, 0, barriersize*2, maxh};
+    SDL_RenderFillRect(renderer, &vbarrier);
+    SDL_FRect hbarrier = {0, cellh-barriersize, maxw, barriersize*2};
+    SDL_RenderFillRect(renderer, &hbarrier);
 
     char buf[100];
-    snprintf(buf, 100, "Current Temp: %.2f°C", currentweather->current.temp);
-    drawTextAt(buf, BLACK, 0);
-    snprintf(buf, 100, "Temp in 1 hour: %.2f°C", currentweather->in1hour.temp);
-    drawTextAt(buf, BLACK, 1);
-    snprintf(buf, 100, "Temp in 2 hour: %.2f°C", currentweather->in2hour.temp);
-    drawTextAt(buf, BLACK, 2);
-    snprintf(buf, 100, "Temp in 3 hour: %.2f°C", currentweather->in3hour.temp);
-    drawTextAt(buf, BLACK, 3);
+    snprintf(buf, 100, "Temperature: %.2f°C", currentweather->current.temp);
+    drawTextCenteredAt(font16, buf, BLACK, 0.5 * cellw, 0.8 * cellh);
+    snprintf(buf, 100, "Temperature: %.2f°C", currentweather->in1hour.temp);
+    drawTextCenteredAt(font16, buf, BLACK, 1.5 * cellw, 0.8 * cellh);
+    snprintf(buf, 100, "Temperature: %.2f°C", currentweather->in2hour.temp);
+    drawTextCenteredAt(font16, buf, BLACK, 0.5 * cellw, 1.8 * cellh);
+    snprintf(buf, 100, "Temperature: %.2f°C", currentweather->in3hour.temp);
+    drawTextCenteredAt(font16, buf, BLACK, 1.5 * cellw, 1.8 * cellh);
+
+    snprintf(buf, 100, "Precipitation Probability: %d%%", currentweather->current.precipitation_probability);
+    drawTextCenteredAt(font16, buf, BLACK, 0.5 * cellw, 0.9 * cellh);
+    snprintf(buf, 100, "Precipitation Probability: %d%%", currentweather->in1hour.precipitation_probability);
+    drawTextCenteredAt(font16, buf, BLACK, 1.5 * cellw, 0.9 * cellh);
+    snprintf(buf, 100, "Precipitation Probability: %d%%", currentweather->in2hour.precipitation_probability);
+    drawTextCenteredAt(font16, buf, BLACK, 0.5 * cellw, 1.9 * cellh);
+    snprintf(buf, 100, "Precipitation Probability: %d%%", currentweather->in3hour.precipitation_probability);
+    drawTextCenteredAt(font16, buf, BLACK, 1.5 * cellw, 1.9 * cellh);
+
+    drawTextCenteredAt(font24, currentweather->current.isotime + 11, BLACK, 0.5*cellw, 0.05*cellh);
+    drawTextCenteredAt(font24, currentweather->in1hour.isotime + 11, BLACK, 1.5*cellw, 0.05*cellh);
+    drawTextCenteredAt(font24, currentweather->in2hour.isotime + 11, BLACK, 0.5*cellw, 1.05*cellh);
+    drawTextCenteredAt(font24, currentweather->in3hour.isotime + 11, BLACK, 1.5*cellw, 1.05*cellh);
 
     /* put the newly-cleared rendering on the screen. */
     SDL_RenderPresent(renderer);
@@ -157,7 +179,7 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 /* This function runs once at shutdown. */
 void SDL_AppQuit(void *appstate, SDL_AppResult result) { /* SDL will clean up the window/renderer for us. */
     SDL_DestroyTray(tray);
-    if (font)
-        TTF_CloseFont(font);
+    if (font16)
+        TTF_CloseFont(font16);
     TTF_Quit();
 }
